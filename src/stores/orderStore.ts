@@ -6,9 +6,8 @@ import type { CartItem, Order } from '@/types'
 export const useOrderStore = defineStore('order', () => {
   const cart         = ref<CartItem[]>([])
   const orders       = ref<Order[]>([])
+  const myOrders     = ref<Order[]>([])
   const currentOrder = ref<Order | null>(null)
-
-  // ← TAMBAH INI
   const lastOrderId  = ref<number | null>(
     Number(localStorage.getItem('last_order_id')) || null
   )
@@ -57,11 +56,8 @@ export const useOrderStore = defineStore('order', () => {
     const items = cart.value.map(i => ({ menu_id: i.menu_id, qty: i.qty }))
     const { data } = await api.post('/orders', { ...payload, items })
     currentOrder.value = data
-
-    // ← TAMBAH INI
-    lastOrderId.value = data.id
+    lastOrderId.value  = data.id
     localStorage.setItem('last_order_id', String(data.id))
-
     clearCart()
     return data
   }
@@ -82,10 +78,17 @@ export const useOrderStore = defineStore('order', () => {
     return data
   }
 
+  // Admin: semua pesanan
   async function fetchOrders(status?: string) {
     const params = status ? { status } : {}
     const { data } = await api.get('/orders', { params })
     orders.value = data.data
+  }
+
+  // Customer: riwayat pesanan milik sendiri
+  async function fetchMyOrders() {
+    const { data } = await api.get('/my-orders')
+    myOrders.value = data
   }
 
   async function updateOrderStatus(orderId: number, status: string) {
@@ -105,8 +108,9 @@ export const useOrderStore = defineStore('order', () => {
   return {
     cart,
     orders,
+    myOrders,
     currentOrder,
-    lastOrderId,        // ← TAMBAH DI RETURN
+    lastOrderId,
     cartTotal,
     cartCount,
     addToCart,
@@ -117,6 +121,7 @@ export const useOrderStore = defineStore('order', () => {
     uploadProof,
     getSnapToken,
     fetchOrders,
+    fetchMyOrders,
     updateOrderStatus,
     verifyPayment,
     rejectPayment,

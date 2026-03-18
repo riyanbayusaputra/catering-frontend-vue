@@ -26,6 +26,8 @@
 
       <!-- Desktop Right -->
       <div class="hidden md:flex items-center gap-2">
+
+        <!-- Keranjang -->
         <RouterLink
           to="/cart"
           class="relative flex items-center gap-1.5 px-4 py-2 rounded-lg
@@ -47,9 +49,10 @@
           >{{ cartCount }}</span>
         </RouterLink>
 
+        <!-- Pesanan Saya — hanya customer yang login -->
         <RouterLink
-          v-if="lastOrderId"
-          :to="`/orders/${lastOrderId}`"
+          v-if="auth.isLoggedIn && !auth.isAdmin"
+          to="/my-orders"
           class="relative flex items-center gap-1.5 px-4 py-2 rounded-lg
                  border border-stone-200 text-sm font-medium text-stone-700
                  hover:bg-stone-50 transition-colors"
@@ -63,6 +66,7 @@
           Pesanan Saya
         </RouterLink>
 
+        <!-- Admin -->
         <RouterLink
           v-if="auth.isAdmin"
           to="/admin"
@@ -71,6 +75,39 @@
         >
           Admin
         </RouterLink>
+
+        <!-- Sudah login sebagai customer -->
+        <template v-if="auth.isLoggedIn && !auth.isAdmin">
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-lg
+                      border border-stone-200 text-sm text-stone-600">
+            <div class="w-6 h-6 bg-orange-100 rounded-full flex items-center
+                        justify-center text-primary text-xs font-bold">
+              {{ auth.user?.name?.charAt(0) }}
+            </div>
+            {{ auth.user?.name?.split(' ')[0] }}
+          </div>
+          <button
+            class="text-sm text-stone-400 hover:text-stone-600 transition-colors"
+            @click="logout"
+          >
+            Keluar
+          </button>
+        </template>
+
+        <!-- Belum login -->
+        <template v-else-if="!auth.isAdmin">
+          <RouterLink
+            to="/login"
+            class="px-4 py-2 rounded-lg border border-stone-200 text-sm
+                   font-medium text-stone-700 hover:bg-stone-50 transition-colors"
+          >
+            Masuk
+          </RouterLink>
+          <RouterLink to="/register" class="btn-primary text-sm px-4 py-2">
+            Daftar
+          </RouterLink>
+        </template>
+
       </div>
 
       <!-- Mobile Right: Cart + Hamburger -->
@@ -118,6 +155,7 @@
         v-if="mobileOpen"
         class="md:hidden border-t border-stone-100 bg-white px-4 py-3 space-y-1"
       >
+        <!-- Nav links -->
         <RouterLink
           v-for="link in links"
           :key="link.to"
@@ -130,9 +168,10 @@
           {{ link.label }}
         </RouterLink>
 
+        <!-- Pesanan Saya mobile -->
         <RouterLink
-          v-if="lastOrderId"
-          :to="`/orders/${lastOrderId}`"
+          v-if="auth.isLoggedIn && !auth.isAdmin"
+          to="/my-orders"
           class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
                  text-stone-600 hover:bg-stone-100 hover:text-stone-800 transition-colors"
           @click="mobileOpen = false"
@@ -146,6 +185,7 @@
           Pesanan Saya
         </RouterLink>
 
+        <!-- Admin mobile -->
         <RouterLink
           v-if="auth.isAdmin"
           to="/admin"
@@ -155,6 +195,48 @@
         >
           Admin Panel
         </RouterLink>
+
+        <!-- Sudah login mobile -->
+        <template v-if="auth.isLoggedIn && !auth.isAdmin">
+          <div class="flex items-center gap-3 px-3 py-2.5 text-sm text-stone-600
+                      border-t border-stone-100 mt-1 pt-3">
+            <div class="w-7 h-7 bg-orange-100 rounded-full flex items-center
+                        justify-center text-primary text-xs font-bold">
+              {{ auth.user?.name?.charAt(0) }}
+            </div>
+            {{ auth.user?.name }}
+          </div>
+          <button
+            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm
+                   font-medium text-red-500 hover:bg-red-50 transition-colors"
+            @click="logout"
+          >
+            Keluar
+          </button>
+        </template>
+
+        <!-- Belum login mobile -->
+        <template v-else-if="!auth.isAdmin">
+          <div class="border-t border-stone-100 mt-1 pt-3 space-y-1">
+            <RouterLink
+              to="/login"
+              class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+                     text-stone-600 hover:bg-stone-100 transition-colors"
+              @click="mobileOpen = false"
+            >
+              Masuk
+            </RouterLink>
+            <RouterLink
+              to="/register"
+              class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium
+                     bg-primary text-white hover:bg-orange-700 transition-colors"
+              @click="mobileOpen = false"
+            >
+              Daftar Sekarang
+            </RouterLink>
+          </div>
+        </template>
+
       </div>
     </Transition>
 
@@ -163,20 +245,26 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore }  from '@/stores/authStore'
 import { useOrderStore } from '@/stores/orderStore'
 
 const auth       = useAuthStore()
 const orderStore = useOrderStore()
 const route      = useRoute()
+const router     = useRouter()
 
-const mobileOpen  = ref(false)
-const cartCount   = computed(() => orderStore.cartCount)
-const lastOrderId = computed(() => orderStore.lastOrderId)
+const mobileOpen = ref(false)
+const cartCount  = computed(() => orderStore.cartCount)
 
 // Tutup menu otomatis kalau pindah halaman
 watch(() => route.path, () => { mobileOpen.value = false })
+
+async function logout() {
+  await auth.logout()
+  router.push('/')
+  ;(window as any).$toast?.success('Berhasil keluar')
+}
 
 const links = [
   { to: '/',     label: 'Beranda' },

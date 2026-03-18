@@ -19,7 +19,7 @@ export const useAuthStore = defineStore("auth", () => {
 
     async function logout() {
         await api.post("/logout");
-        
+
         token.value = null;
         user.value = null;
         localStorage.removeItem("token");
@@ -35,5 +35,19 @@ export const useAuthStore = defineStore("auth", () => {
         }
     }
 
-    return { user, token, isLoggedIn, isAdmin, login, logout, fetchMe };
+    async function register(payload: {
+    name: string
+    email: string
+    password: string
+    password_confirmation: string
+    phone?: string
+}) {
+    const { data } = await api.post('/register', payload)
+    token.value = data.token
+    user.value  = data.user
+    localStorage.setItem('token', data.token)
+}
+
+
+    return { user,register, token, isLoggedIn, isAdmin, login, logout, fetchMe };
 });

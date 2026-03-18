@@ -30,7 +30,17 @@ const router = createRouter({
             path: "/orders/:id",
             component: () => import("@/views/orders/OrderStatus.vue"),
         },
+        {
+         path: '/my-orders',
+        component: () => import('@/views/orders/Myorder.vue'),
+        meta: { requiresAuth: true },
+        },
         // Auth
+        {
+        path: '/register',
+        component: () => import('@/views/auth/Register.vue'),
+        meta: { guestOnly: true },
+        },
         {
             path: "/login",
             component: () => import("@/views/auth/Login.vue"),
